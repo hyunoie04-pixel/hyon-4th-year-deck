@@ -1,0 +1,930 @@
+<!doctype html>
+<!--
+  효온(HYO:ON) 데이터 리터러시 발표 · 2026-12-18 · 3분 30초
+  양식: design-diversity 'HTML 발표' 팩 deck-kinetic-manifesto (v5) 엔진·토큰을 그대로 사용
+  조작: → Space 다음 · ← 이전 · S 발표자 보기(노트·시간) · G 전체 장 · F 전체화면 · 숫자+Enter 이동
+  설문 결과: 맨 아래 스크립트의 SURVEY 객체만 채우면 08장이 바뀐다.
+  수치 출처: scripts/grade_analysis.py, scripts/clean_data.py (실측 로그 2026-11-01~11-27)
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>효온(HYO:ON) — 4학년에게는 다른 첫 화면이 필요하다</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style id="deck-base">
+/*! deck_base.css v1.0 · design-diversity 'HTML 발표' 공통 엔진 CSS · 2026-11-28
+ * <style id="deck-base">에 그대로 인라인한다(수정 금지). 팩 CSS는 그 뒤 <style>에서 덮어쓴다.
+ * 팩이 :root에서 재정의하는 변수
+ *   --deck-letterbox 레터박스 · --deck-ui-fg 장 번호·진행 막대 색 · --deck-accent 그리드 선택 테두리 · --deck-focus 포커스 링
+ *   --deck-dur / --deck-ease 장 전환 · --deck-step-dur 기본 빌드 페이드 · --deck-ui-font 장 번호 글꼴
+ *   --deck-panel-bg / --deck-panel-fg / --deck-panel-w 발표자 보기 · --deck-grid-bg 그리드 바탕
+ * 단계 요소의 기본 페이드는 :where()라 특이성이 0이다. 팩 규칙이 언제나 이기므로 단계 요소에 opacity를 직접 주지 않는다.
+ */
+:root{--deck-letterbox:#0b0b0c;--deck-ui-fg:currentColor;--deck-accent:#ffd21f;--deck-focus:#ffd21f;--deck-dur:.42s;--deck-ease:cubic-bezier(.2,.7,.2,1);--deck-step-dur:.45s;--deck-ui-font:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--deck-panel-bg:#141414;--deck-panel-fg:#ececec;--deck-panel-w:400px;--deck-grid-bg:#0b0b0c}
+html,body{margin:0;height:100%}
+body{background:var(--deck-letterbox);overflow:hidden}
+.deck{position:absolute;left:var(--deck-cx,50%);top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--deck-scale,1));transform-origin:50% 50%;overflow:hidden}
+.slide{position:absolute;left:0;top:0;width:1600px;height:900px;box-sizing:border-box;overflow:hidden;opacity:0;visibility:hidden;transition:opacity var(--deck-dur) var(--deck-ease),visibility 0s linear var(--deck-dur)}
+.slide.is-active{opacity:1;visibility:visible;transition:opacity var(--deck-dur) var(--deck-ease),visibility 0s}
+.slide>.notes{display:none}
+:where(.slide [data-step]:not([data-build=custom])){opacity:0;transition:opacity var(--deck-step-dur) var(--deck-ease)}
+:where(.slide [data-step].on:not([data-build=custom])){opacity:1}
+.deck-num{position:absolute;right:48px;bottom:30px;z-index:5;font:500 14px/1 var(--deck-ui-font);letter-spacing:.08em;color:var(--deck-ui-fg);opacity:.6;pointer-events:none}
+.deck-ui{position:absolute;left:0;right:0;bottom:0;z-index:20;color:var(--deck-ui-fg);pointer-events:none}
+.deck-progress{position:absolute;left:0;right:0;bottom:0;height:4px}
+.deck-progress i{display:block;width:0;height:100%;background:currentColor;opacity:.45;transition:width .5s var(--deck-ease)}
+.deck-goto{position:absolute;left:48px;bottom:22px;padding:6px 12px;font:600 18px/1.2 var(--deck-ui-font);background:var(--deck-panel-bg);color:var(--deck-panel-fg);opacity:0;transition:opacity .15s}
+.deck-goto.on{opacity:1}
+.deck-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.deck :focus-visible,.deck-panel :focus-visible{outline:3px solid var(--deck-focus);outline-offset:3px}
+.deck-black .deck{visibility:hidden}
+/* G — 그리드 */
+.deck.is-grid{background:var(--deck-grid-bg)}
+.deck.is-grid .slide{opacity:1;visibility:visible;transform-origin:0 0;cursor:pointer;transition:opacity .25s}
+.deck.is-grid .slide.is-active{transition:transform .4s var(--deck-ease)}
+.deck.is-grid .slide *{pointer-events:none}
+.deck.is-grid .slide.is-sel{outline:calc(4px / var(--deck-gsc,.2)) solid var(--deck-accent)}
+.deck.is-grid .deck-ui{display:none}
+.deck-gl{position:absolute;inset:0;z-index:30;display:none;pointer-events:none;font:500 13px/1.2 var(--deck-ui-font);color:var(--deck-panel-fg)}
+.deck.is-grid .deck-gl{display:block}
+.deck-gl span{position:absolute;white-space:pre;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+/* S — 발표자 보기 */
+.deck-panel{position:fixed;top:0;right:0;bottom:0;z-index:50;box-sizing:border-box;width:var(--deck-panel-w);padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--deck-panel-bg);color:var(--deck-panel-fg);font:16px/1.6 system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;overflow:auto;word-break:keep-all;overflow-wrap:break-word}
+.deck-panel[hidden]{display:none}
+.deck-panel header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dp-pos{font:600 13px/1.4 var(--deck-ui-font);letter-spacing:.04em}
+.dp-time{font:600 36px/1 var(--deck-ui-font);font-variant-numeric:tabular-nums;background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.dp-step,.dp-next{margin:0;font:500 13px/1.4 var(--deck-ui-font);opacity:.7}
+.dp-next{padding-top:12px;border-top:1px solid}
+.dp-notes{flex:1;font-size:20px;line-height:1.65;overflow:auto}
+.dp-notes p{margin:0 0 .7em}
+.deck-panel footer{display:flex;gap:8px}
+.deck-panel footer button{padding:8px 12px;font:500 13px/1 system-ui,sans-serif;color:inherit;background:none;border:1px solid;border-radius:2px;cursor:pointer;opacity:.8}
+body.deck-pw{overflow:auto;background:var(--deck-panel-bg)}
+.deck-pw .deck-panel{position:static;width:auto;min-height:100vh}
+.deck-pw .dp-pop{display:none}
+/* ?export · 인쇄 — 전 장 최종 빌드, 세로 적층, 장마다 쪽 나눔 */
+html.deck-export,html.deck-export body{height:auto;overflow:visible}
+html.deck-export .deck{position:static;width:1600px;height:auto;transform:none;overflow:visible}
+html.deck-export .slide{position:relative;opacity:1;visibility:visible;transform:none;break-after:page}
+html.deck-export .slide [data-step]:not([data-build=custom]){opacity:1}
+html.deck-export *,html.deck-export *::before,html.deck-export *::after{transition:none!important;animation:none!important}
+html.deck-export .deck-ui,html.deck-export .deck-gl,html.deck-export .deck-panel{display:none}
+@page{size:1600px 900px;margin:0}
+@media print{html,body{height:auto;overflow:visible}.deck{position:static;width:1600px;height:auto;transform:none;overflow:visible}.slide{position:relative;opacity:1;visibility:visible;transform:none;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}.slide [data-step]:not([data-build=custom]){opacity:1}.deck-ui,.deck-gl,.deck-panel,.deck-sr{display:none}*,*::before,*::after{transition:none!important;animation:none!important}}
+@media (prefers-reduced-motion:reduce){.deck *,.deck *::before,.deck *::after{transition-duration:0s!important;animation:none!important}.slide{transition:none!important}}
+</style>
+<style>
+/* ── 토큰 ─────────────────────────────────────────── */
+:root{
+  --ultra:#1F3BFF; --bone:#F4F1E8; --night:#080C33;
+  --f-disp:'Anton','Pretendard Variable',Pretendard,sans-serif;
+  --f-ko:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo',sans-serif;
+  --f-mono:'IBM Plex Mono','Pretendard Variable',Pretendard,monospace;
+  --ease-out:cubic-bezier(.2,.9,.1,1); --ease-wipe:cubic-bezier(.7,0,.2,1);
+  --t-char:.9s; --stagger:40ms;
+  --deck-letterbox:var(--night); --deck-ui-font:var(--f-mono); --deck-accent:var(--bone); --deck-focus:var(--bone);
+  --deck-dur:.5s; --deck-ease:cubic-bezier(.4,0,.2,1); --deck-panel-bg:var(--night); --deck-panel-fg:var(--bone); --deck-grid-bg:var(--night);
+}
+
+/* ── 테마: 두 색만 오간다 ─────────────────────────── */
+.slide[data-theme=ultra],.t-ultra{--bg:var(--ultra);--fg:var(--bone);--rule:color-mix(in srgb,var(--bone) 36%,transparent);--tint:color-mix(in srgb,var(--bone) 12%,transparent);--tint-line:color-mix(in srgb,var(--bone) 22%,transparent);--deck-ui-fg:var(--bone);--deck-focus:var(--bone)}
+.slide[data-theme=bone],.t-bone{--bg:var(--bone);--fg:var(--ultra);--rule:color-mix(in srgb,var(--ultra) 28%,transparent);--tint:color-mix(in srgb,var(--ultra) 9%,transparent);--tint-line:color-mix(in srgb,var(--ultra) 18%,transparent);--deck-ui-fg:var(--ultra);--deck-focus:var(--ultra)}
+.deck[data-theme=ultra]{--deck-ui-fg:var(--bone)} .deck[data-theme=bone]{--deck-ui-fg:var(--ultra)}
+.slide{background:var(--bg);color:var(--fg);font-family:var(--f-ko);-webkit-font-smoothing:antialiased;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:break-word}
+:where(.slide) :where(h1,h2,h3,p,dl,dt,dd,ol,ul,li,figure,blockquote){margin:0;padding:0}
+:where(.slide) :where(ol,ul){list-style:none}
+.slide :focus-visible{outline:3px solid var(--deck-focus);outline-offset:4px}
+
+/* ── 공통 부품 ────────────────────────────────────── */
+.hd{position:absolute;left:80px;right:80px;top:46px;display:flex;justify-content:space-between;align-items:flex-start;font:500 14px/1.6 var(--f-mono);letter-spacing:.12em;text-transform:uppercase}
+.hd .r{text-align:right}
+.mono{font:500 15px/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
+.src{position:absolute;left:80px;top:812px;font:500 13px/1.5 var(--f-mono);letter-spacing:.06em}
+.h2{position:absolute;left:80px;top:108px;font:900 56px/1.14 var(--f-ko);letter-spacing:-.045em}
+.p-main .h2{left:324px;top:164px;width:1196px;font-size:52px}
+.lead{font:900 34px/1.3 var(--f-ko);letter-spacing:-.04em}
+.body{font:500 22px/1.6 var(--f-ko);letter-spacing:-.02em}
+.num{font-family:var(--f-disp);font-weight:400;letter-spacing:0;line-height:.9;font-variant-numeric:tabular-nums}
+.num small{font:800 .38em/1 var(--f-ko);letter-spacing:-.02em;margin-left:.1em}
+.rl{border-top:2px solid currentColor}
+.metrics{position:absolute;display:grid;gap:0 40px}
+.metrics>li{border-top:2px solid currentColor;padding-top:18px}
+.metrics .num{display:block;font-size:68px}
+.metrics p{margin-top:12px;font:600 18px/1.5 var(--f-ko);letter-spacing:-.02em}
+.metrics .k-ko{font:900 60px/1 var(--f-ko);letter-spacing:-.05em;display:block}
+
+/* 이미지 슬롯 */
+.ph{position:relative;overflow:hidden;background:var(--tint)}
+.ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 21px,var(--tint-line) 21px 22px)}
+.ph::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:linear-gradient(currentColor,currentColor) 50% 0/2px 100% no-repeat,linear-gradient(currentColor,currentColor) 0 50%/100% 2px no-repeat;opacity:.5}
+.ph.r43{aspect-ratio:4/3}.ph.r34{aspect-ratio:3/4}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph figcaption{position:absolute;left:16px;bottom:14px;font:500 13px/1 var(--f-mono);letter-spacing:.08em}
+
+/* 원칙 레일 — 06~10장 공통 번호 체계 */
+.rail{position:absolute;left:80px;top:118px;width:200px}
+.rail-n{display:block;font:400 132px/.86 var(--f-disp)}
+.rail-of{display:block;margin-top:16px;font:500 15px/1.5 var(--f-mono);letter-spacing:.1em}
+.rail-en{display:block;font:500 15px/1.5 var(--f-mono);letter-spacing:.14em}
+.rail-tk{display:flex;gap:6px;margin-top:22px}
+.rail-tk li{width:26px;height:8px;border:2px solid currentColor;box-sizing:border-box}
+.rail-tk li.cur{background:currentColor}
+.p-main .kick{position:absolute;left:324px;top:122px}
+
+/* ── 키네틱 모듈 (시그니처) ───────────────────────── */
+.kt{display:block}
+.k-sr{position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-size:1px;line-height:1;white-space:normal;word-break:break-all}
+.kt-v{display:block}
+.kt .w,.swap .w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .03em .18em;margin:0 -.03em -.18em}
+.kt .c,.swap .c{display:inline-block;transform:translateY(132%);transition:transform var(--t-char) var(--ease-out);transition-delay:calc(var(--d,0ms) + var(--i) * var(--stagger))}
+.kt[data-kin=drop] .c{transform:translateY(-132%) rotate(-6deg);transition-duration:1s}
+.kt.go .c,.kt.on .c,.alt.cur .c{transform:none}
+.wipe{display:inline-block;clip-path:inset(-10% 100% -20% 0);transition:clip-path 1s var(--ease-wipe)}
+.wipe.go{clip-path:inset(-10% -2% -20% 0)}
+.grow-x{transform:scaleX(0);transform-origin:0 50%;transition:transform 1.1s var(--ease-wipe)}
+.grow-x.go{transform:none}
+.rise{transform:translateY(28px);opacity:0;transition:transform .8s var(--ease-out),opacity .6s}
+.rise.go,.rise.on{transform:none;opacity:1}
+/* 화면 채움 */
+.fill{position:absolute;transform-origin:0 100%;transform:scale(.18);transition:transform 1.35s var(--ease-wipe)}
+.fill.go{transform:none}
+/* 마키 */
+.mq{position:absolute;left:0;right:0;overflow:hidden;white-space:nowrap}
+.mq-t{display:inline-block;animation:mq var(--mq-dur,44s) linear infinite;animation-play-state:paused}
+.slide.is-active .mq-t{animation-play-state:running}
+.mq-t.rev{animation-direction:reverse}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* 굵기 변화 */
+.vw{transition:font-weight 1.8s var(--ease-wipe)}
+/* 단어 교체 */
+.swap{position:absolute}
+.swap .alt{position:absolute;left:0;top:0;white-space:nowrap}
+.swap .alt .c{transition-duration:.62s;transition-delay:calc(var(--i) * 34ms)}
+.swap .alt.past .c{transform:translateY(-132%)}
+/* 진입 리셋: 전환 없이 상태만 바꿀 때 */
+.slide.k-snap *,.slide.k-snap *::before,.slide.k-snap *::after{transition:none!important}
+/* export·인쇄: 모든 글자가 최종 위치 */
+html.deck-export .kt .c,html.deck-export .alt.cur .c{transform:none}
+html.deck-export .fill,html.deck-export .grow-x{transform:none}
+html.deck-export .wipe{clip-path:none}
+html.deck-export .rise{transform:none;opacity:1}
+html.deck-export .swap .alt:not(.cur){display:none}
+@media print{.kt .c{transform:none!important}.fill,.grow-x{transform:none!important}.wipe{clip-path:none!important}.swap .alt:not(.cur){display:none}}
+
+/* ── 차트 공통 (인라인 SVG) ───────────────────────── */
+.chart{position:absolute;overflow:visible}
+.chart text{fill:currentColor}
+.chart .lab{font:500 15px var(--f-mono);letter-spacing:.06em}
+.chart .val{font:400 60px var(--f-disp)}
+.chart .val.in{fill:var(--bg)}
+.chart .u{font:800 22px var(--f-ko);letter-spacing:-.02em}
+.chart .track{fill:none;stroke:currentColor;stroke-width:2}
+.chart .bar{fill:currentColor}
+.chart .g{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform 1s var(--ease-wipe);transition-delay:calc(var(--i,0) * 90ms)}
+.chart .on .g,.chart .static .g{transform:none}
+.chart [data-step] .fade{opacity:0;transition:opacity .45s .55s}
+.chart .on .fade{opacity:1}
+.chart [data-step] .pre{opacity:0;transition:opacity .3s}
+.chart .on .pre{opacity:1}
+
+/* ── 효온 덱 전용 ─────────────────────────────────── */
+.phone{position:absolute;border:8px solid currentColor;border-radius:40px;overflow:hidden;background:#fff;box-sizing:content-box}
+.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.tag{display:inline-block;border:2px solid currentColor;padding:4px 12px;font:500 14px/1.2 var(--f-mono);letter-spacing:.08em}
+.tag.fill{background:currentColor}.tag.fill b{color:var(--bg);font-weight:500}
+
+/* 01 표지 */
+.c01-h{position:absolute;left:70px;top:96px;font:400 300px/.95 var(--f-disp);text-transform:uppercase;letter-spacing:0}
+.c01-list{position:absolute;left:1236px;top:138px;font:500 15px/1.95 var(--f-mono);letter-spacing:.08em}
+.c01-list b{font-weight:500;display:inline-block;width:2.6em}
+.c01-ko{position:absolute;left:80px;top:690px;font:900 66px/1.1 var(--f-ko);letter-spacing:-.05em}
+.c01-rule{position:absolute;left:80px;right:80px;top:796px;height:4px;background:currentColor}
+.c01-meta{position:absolute;left:80px;top:818px;font:500 14px/1.5 var(--f-mono);letter-spacing:.08em}
+
+/* 02 효온 소개 */
+.c02-h{position:absolute;left:80px;top:150px;width:820px;font:900 84px/1.08 var(--f-ko);letter-spacing:-.055em}
+.c02-sub{position:absolute;left:80px;top:368px;width:780px;font:900 34px/1.35 var(--f-ko);letter-spacing:-.04em}
+.c02-body{position:absolute;left:80px;top:470px;width:760px}
+.c02-m{left:80px;top:618px;width:820px;grid-template-columns:repeat(3,1fr)}
+.c02-p1{left:968px;top:118px;width:258px;height:558px}
+.c02-p2{left:1262px;top:178px;width:258px;height:558px}
+.c02-cap{position:absolute;left:968px;top:770px;width:552px;font:500 13px/1.6 var(--f-mono);letter-spacing:.06em}
+
+/* 03 정제 */
+.c03-k{position:absolute;left:80px;top:122px}
+.c03-big{position:absolute;left:62px;top:150px;font-size:470px}
+.c03-big small{font-size:.16em}
+.c03-flow{position:absolute;left:1000px;top:150px;width:520px}
+.c03-flow li{display:grid;grid-template-columns:200px 1fr;align-items:baseline;border-top:2px solid currentColor;padding:12px 0 14px}
+.c03-flow .num{font-size:56px}
+.c03-flow p{font:600 18px/1.4 var(--f-ko)}
+.c03-flow li.fin{border-top-width:6px}
+.c03-rules{position:absolute;left:80px;top:650px;width:860px}
+.c03-rules li{font:600 21px/1.55 var(--f-ko);padding-left:30px;position:relative}
+.c03-rules li::before{content:"—";position:absolute;left:0}
+
+/* 04 문제 */
+.c04-k{position:absolute;left:80px;top:122px}
+.c04-big{position:absolute;left:56px;top:150px;font-size:500px}
+.c04-big small{font-size:.2em}
+.c04-say{position:absolute;left:880px;top:160px;width:640px}
+.c04-say .lead{font-size:46px;line-height:1.18}
+.c04-chart{left:880px;top:330px;width:640px;height:330px}
+.c04-chart .gl{font:900 24px var(--f-ko);letter-spacing:-.03em}
+.c04-chart .v{font:400 44px var(--f-disp)}
+.c04-chart .ci{stroke:currentColor;stroke-width:3}
+.c04-chart .bar.dim{opacity:.35}
+.c04-note{position:absolute;left:880px;top:700px;width:640px}
+
+/* 05 발견 · 굵기 */
+.c05-g{position:absolute;left:80px;top:118px;height:80px;width:600px;font:900 64px/1.1 var(--f-ko);letter-spacing:-.05em}
+.c05-w{position:absolute;top:220px;font:900 300px/1 var(--f-ko);letter-spacing:-.06em;transition:font-weight 1.2s var(--ease-wipe)}
+.c05-w1{left:70px}.c05-w2{left:820px}
+.c05-pc{position:absolute;top:560px;font-size:104px}
+.c05-pc1{left:80px}.c05-pc2{left:830px}
+.c05-lab{position:absolute;top:678px;font:600 20px/1.4 var(--f-ko)}
+.c05-lab1{left:80px}.c05-lab2{left:830px}
+.c05-tbl{position:absolute;left:80px;right:80px;top:740px;display:grid;grid-template-columns:repeat(4,1fr);gap:0 40px}
+.c05-tbl li{border-top:2px solid var(--rule);padding-top:10px;font:500 15px/1.6 var(--f-mono);letter-spacing:.04em;transition:border-color .4s}
+.c05-tbl li.cur{border-top:6px solid currentColor}
+.c05-src{top:830px}
+
+/* 06 +15%p */
+.c06-k{position:absolute;left:80px;top:122px}
+.c06-big{position:absolute;left:58px;top:150px;font-size:400px}
+.c06-big small{font-size:.24em}
+.c06-say{position:absolute;left:1140px;top:170px;width:380px}
+.c06-say p{margin-top:14px;font:500 20px/1.55 var(--f-ko)}
+.c06-chart{left:80px;top:560px;width:1440px;height:230px}
+.c06-chart .gl{font:900 22px var(--f-ko)}
+.c06-chart .v{font:400 30px var(--f-disp)}
+.c06-chart .d{font:400 40px var(--f-disp)}
+.c06-chart .base{fill:none;stroke:currentColor;stroke-width:2}
+
+/* 07 A/B 실제 화면 */
+.c07-band{top:96px;height:64px;border-top:2px solid currentColor;border-bottom:2px solid currentColor}
+.c07-band .mq-t{font:400 44px/60px var(--f-disp);letter-spacing:.02em;--mq-dur:36s;text-transform:uppercase}
+.c07-h{position:absolute;left:80px;top:200px;width:620px;font:900 60px/1.12 var(--f-ko);letter-spacing:-.05em}
+.c07-list{position:absolute;left:80px;top:420px;width:600px}
+.c07-list li{display:grid;grid-template-columns:60px 1fr;border-top:2px solid currentColor;padding:12px 0 14px;font:600 21px/1.45 var(--f-ko)}
+.c07-list b{font:400 30px/1 var(--f-disp)}
+.c07-pa{left:760px;top:196px;width:330px;height:610px}
+.c07-pb{left:1172px;top:196px;width:330px;height:610px}
+.c07-la{position:absolute;left:760px;top:818px;font:500 14px/1.4 var(--f-mono);letter-spacing:.08em}
+.c07-lb{position:absolute;left:1172px;top:818px;font:500 14px/1.4 var(--f-mono);letter-spacing:.08em}
+.c07-ab{position:absolute;top:176px;font:400 96px/1 var(--f-disp);z-index:3}
+.c07-ab.a{left:712px}.c07-ab.b{left:1124px}
+.c07-src{top:830px;left:80px}
+
+/* 08 설문 */
+.c08-h{position:absolute;left:80px;top:108px;width:900px;font:900 60px/1.12 var(--f-ko);letter-spacing:-.05em}
+.c08-k{position:absolute;left:80px;top:290px}
+.c08-big{position:absolute;left:62px;top:316px;font-size:300px}
+.c08-big small{font-size:.22em}
+.c08-say{position:absolute;left:80px;top:640px;width:800px}
+.c08-side{position:absolute;left:940px;top:290px;width:580px}
+.c08-side h3{font:500 14px/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.c08-row{display:grid;grid-template-columns:190px 1fr 80px;align-items:center;gap:16px;border-top:2px solid currentColor;padding:10px 0}
+.c08-row b{font:900 22px var(--f-ko)}
+.c08-row i{display:block;height:26px;background:currentColor;transform-origin:0 50%;transform:scaleX(0);transition:transform 1s var(--ease-wipe)}
+.on .c08-row i,.c08-side.go .c08-row i{transform:scaleX(var(--w))}
+.c08-row span{font:400 34px var(--f-disp);text-align:right}
+.c08-row small{font:500 13px var(--f-mono);margin-left:8px;letter-spacing:.04em}
+.c08-row:not(.hl){opacity:.5}
+.c08-qs li{border-top:2px solid currentColor;padding:12px 0;font:600 20px/1.45 var(--f-ko)}
+.c08-qs li b{font:500 14px var(--f-mono);letter-spacing:.08em;display:block;margin-bottom:4px}
+.c08-wait{position:absolute;left:80px;top:610px;width:760px}
+
+.inv-src,.inv-layer{position:absolute;inset:0}
+.inv-layer{z-index:4;background:var(--bg);color:var(--fg);clip-path:inset(0 100% 0 0);transition:clip-path 1.15s var(--ease-wipe)}
+.inv-layer.on{clip-path:inset(0 0 0 0)}
+.inv-layer.up{clip-path:inset(100% 0 0 0);transition-duration:1s}
+.inv-layer.up.on{clip-path:inset(0 0 0 0)}
+html.deck-export .inv-layer{display:none}
+/* 08b 다음 단계 */
+.cn-h{position:absolute;left:70px;top:96px;font:400 190px/.92 var(--f-disp);text-transform:uppercase;white-space:nowrap}
+.cn-sub{position:absolute;left:80px;top:290px;width:1200px;font:900 40px/1.25 var(--f-ko);letter-spacing:-.05em}
+.cn-cols{position:absolute;left:80px;right:80px;top:460px;display:grid;grid-template-columns:repeat(3,1fr);gap:0 48px}
+.cn-cols li{border-top:6px solid currentColor;padding-top:14px;position:relative}
+.cn-cols li.plan{border-top:2px dashed currentColor}
+.cn-cols .mono{display:flex;justify-content:space-between;font-size:14px;margin-bottom:12px}
+.cn-cols h3{font:900 34px/1.15 var(--f-ko);letter-spacing:-.05em;margin-bottom:14px}
+.cn-cols p{font:500 19px/1.55 var(--f-ko)}
+.cn-cols p b{font-weight:800}
+.cn-arrow{position:absolute;top:400px;font:400 56px/1 var(--f-disp)}
+/* 09 클로징 */
+.c09[data-at="1"]{--deck-ui-fg:var(--bone)}
+.c09-h{position:absolute;left:70px;top:100px;font:400 168px/.92 var(--f-disp);text-transform:uppercase;white-space:nowrap}
+.c09-cta{position:absolute;left:80px;top:452px;font:900 54px/1.2 var(--f-ko);letter-spacing:-.05em}
+.c09-info{position:absolute;left:80px;right:80px;top:612px;display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.c09-info li{border-top:2px solid currentColor;padding-top:12px;font:600 20px/1.45 var(--f-ko)}
+.c09-info .mono{display:block;font-size:13px;margin-bottom:4px}
+.c09-tick{top:730px;height:60px;border-top:2px solid currentColor;border-bottom:2px solid currentColor}
+.c09-tick .mq-t{font:500 24px/56px var(--f-mono);letter-spacing:.1em;--mq-dur:30s}
+.c09-fine{position:absolute;left:80px;top:812px;font:500 13px/1.5 var(--f-mono);letter-spacing:.06em}
+
+/* 10 부록 */
+.c10-dl{position:absolute;left:80px;right:80px;top:200px;display:grid;grid-template-columns:1fr 1fr;gap:0 64px}
+.c10-dl div{border-top:2px solid currentColor;padding:12px 0 14px;min-height:128px;box-sizing:border-box}
+.c10-dl dt{display:flex;justify-content:space-between;font:900 22px/1.35 var(--f-ko);letter-spacing:-.03em}
+.c10-dl dt span{font:500 13px/2 var(--f-mono);letter-spacing:.06em}
+.c10-dl dd{margin-top:6px;font:500 17px/1.55 var(--f-ko)}
+
+
+.num .kt{display:inline-block}
+.chart.go .g{transform:none}
+html.deck-export .chart .g{transform:none}
+@media print{.chart .g{transform:none!important}}
+@media (prefers-reduced-motion:reduce){.kt .c,.alt.cur .c{transform:none}.fill{transform:none}.mq-t{animation:none}.chart .g{transform:none}}
+
+
+/* ── 1218 보강: 기준안 진행 막대 · 숫자 카운트 · 강조 박스 ── */
+.rb{position:absolute;left:80px;top:850px;display:flex;gap:6px;z-index:5;font:500 12px/1 var(--f-mono);letter-spacing:.06em;list-style:none}
+.rb li{width:96px;padding-top:9px;position:relative;opacity:.45;transition:opacity .5s}
+.rb li::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:currentColor;opacity:.35}
+.rb li.done{opacity:.75}.rb li.done::before{opacity:1}
+.rb li.cur{opacity:1}
+.rb li.cur::before{opacity:1;height:5px;transform-origin:0 50%;animation:rbgrow .9s var(--ease-wipe) both}
+@keyframes rbgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.c02-ev{position:absolute;left:80px;top:520px;display:flex;gap:10px;list-style:none}
+.c02-ev li{border:2px solid currentColor;border-radius:999px;padding:6px 16px;font:700 18px/1.2 var(--f-ko)}
+.c02-m{top:620px}
+.c07-list li{grid-template-columns:72px 1fr}
+.c07-list b{font:800 18px/1.5 var(--f-ko)}
+.c07-list{top:400px}
+.slide-in{opacity:0;transform:translateX(120px) rotate(4deg);transition:transform 1s var(--ease-wipe),opacity .6s}
+.slide-in.on{opacity:1;transform:none}
+.c07-hl{position:absolute;z-index:4;border:4px solid #FFE14D;border-radius:14px;opacity:0;transform:scale(1.15);transition:opacity .4s .7s,transform .6s .7s var(--ease-wipe)}
+.c07-hl.on{opacity:1;transform:none}
+.c07-hl b{position:absolute;right:-8px;top:-34px;background:#FFE14D;color:#080C33;font:800 15px/1 var(--f-ko);padding:6px 10px;border-radius:8px;white-space:nowrap}
+.c07-hl.h1{left:1176px;top:394px;width:326px;height:60px}
+.c07-hl.h2{left:1176px;top:468px;width:326px;height:38px}.c07-hl.h2 b{top:auto;bottom:-34px}
+html.deck-export .slide-in,html.deck-export .c07-hl{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rb li.cur::before{animation:none}.slide-in{transition:none}}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 01 · 표지 -->
+<section class="slide c01" data-theme="ultra" data-title="표지">
+  <div class="hd"><span>HYO:ON 효온 · 부산대 공고 모음</span><span class="r">Data Literacy<br>2026 · 12 · 18</span></div>
+  <h1 class="c01-h"><span class="kt" data-enter="250">4TH|YEAR.</span></h1>
+  <ol class="c01-list rise" data-enter="1500">
+    <li><b>01</b>주제</li><li><b>02</b>수집</li><li><b>03</b>분석</li><li><b>04</b>인사이트</li><li><b>05</b>예측모델</li><li><b>06</b>A/B 설계</li><li><b>07</b>실험</li><li><b>08</b>제안</li>
+  </ol>
+  <p class="c01-ko"><span class="wipe" data-enter="1150">4학년에게는 다른 첫 화면이 필요하다.</span></p>
+  <i class="c01-rule grow-x" data-enter="1350"></i>
+  <p class="c01-meta">직접 만들어 배포한 서비스 효온의 실제 로그 · 2026-11 · 방문자 1,041명 · A/B 실험 30명</p>
+  <aside class="notes"><p>[0:00–0:10]</p><p>안녕하세요. 저는 부산대 공고를 모아 보는 사이트, 효온을 직접 만들어서 운영하고 있어요. 오늘은 이 사이트에 쌓인 데이터로, 4학년한테는 첫 화면이 달라야 한다는 얘기를 해 볼게요.</p></aside>
+</section>
+
+<!-- 02 · 효온 + 수집 -->
+<section class="slide c02" data-theme="bone" data-title="수집" data-rb="1">
+  <div class="hd"><span>02 — 수집</span><span>hyon.kr · 직접 개발·배포</span></div>
+  <h2 class="c02-h"><span class="kt" data-enter="150">직접 만들고,|직접 모았다.</span></h2>
+  <p class="c02-sub rise" data-enter="1000">학교 게시판 148곳의 공고를 매일 모아 보여 주는 효온. 사이트에 행동 기록 5가지를 심어 11월 한 달을 모았습니다.</p>
+  <ul class="c02-ev rise" data-enter="1300"><li>방문</li><li>탭 이동</li><li>공고 열람</li><li>검색</li><li>머문 시간</li></ul>
+  <ul class="metrics c02-m rise" data-enter="1600">
+    <li><b class="num" data-count="148">148<small>곳</small></b><p>매일 수집하는 게시판</p></li>
+    <li><b class="num" data-count="1041">1,041<small>명</small></b><p>11월 방문자</p></li>
+    <li><b class="num" data-count="11537">11,537<small>건</small></b><p>쌓인 행동 기록</p></li>
+  </ul>
+  <figure class="phone c02-p1 rise" data-enter="400"><img src="assets/intro-fit.png" alt="효온 첫 화면 — 학과·학년 맞춤 설정"></figure>
+  <figure class="phone c02-p2 rise" data-enter="700"><img src="assets/ab-A.png" alt="효온 홈 — 공고 찾기와 이번 주 인기 공고"></figure>
+  <p class="c02-cap">실제 화면 · hyon.kr — 왼쪽 학과·학년 설정 · 오른쪽 홈</p>
+  <aside class="notes"><p>[0:10–0:28]</p><p>효온은 학교 게시판 148곳 공고를 매일 모아서 한 번에 보여 주는 사이트예요. 처음에 뭘 모을지부터 정했어요. 누가 들어왔는지, 어떤 탭을 눌렀는지, 어떤 공고를 열었는지, 얼마나 머물렀는지요. 이걸 사이트에 심어 두고 11월 한 달 모았더니 1,041명이 들어왔어요.</p></aside>
+</section>
+
+<!-- 03 · 정제 -->
+<section class="slide c03" data-theme="ultra" data-title="분석 · 정제" data-rb="2">
+  <div class="hd"><span>03 — 분석</span><span>11,537 → 837</span></div>
+  <p class="c03-k mono">분석에 쓴 공고 열람 · 건</p>
+  <p class="c03-big num" data-count="837">837</p>
+  <ol class="c03-flow">
+    <li class="rise" data-enter="500"><b class="num">11,537</b><p>원본 행동 기록</p></li>
+    <li class="rise" data-enter="700"><b class="num">7,692</b><p>중복 기록 3,845건 제거</p></li>
+    <li class="rise" data-enter="900"><b class="num">1,694</b><p>공고 열람만</p></li>
+    <li class="rise" data-enter="1100"><b class="num">891</b><p>학년을 적은 사람만</p></li>
+    <li class="rise fin" data-enter="1300"><b class="num">837</b><p>같은 공고 반복은 1건 · 313명</p></li>
+  </ol>
+  <ul class="c03-rules rise" data-enter="1600">
+    <li>학년을 안 적은 사람은 추측해서 채우지 않고 뺐어요</li>
+    <li>공고 제목으로 5개 분야 분류 — 취업 · 장학 · 공모전 · 교육 · 대외활동</li>
+  </ul>
+  <aside class="notes"><p>[0:28–0:40]</p><p>그런데 기록을 그대로 쓰면 숫자가 부풀어요. 중복된 기록은 지우고, 학년 적은 사람만 남기고, 같은 공고를 여러 번 연 건 한 번으로 셌어요. 그렇게 남은 게 837건이에요.</p></aside>
+</section>
+
+<!-- 04 · 문제 -->
+<section class="slide c04" data-theme="bone" data-title="분석 · 문제" data-rb="2">
+  <div class="hd"><span>03 — 분석</span><span>방문 중 공고를 연 비율 · 학년별</span></div>
+  <p class="c04-k mono">4학년 이상 · 공고를 1건이라도 연 방문</p>
+  <p class="c04-big num"><span data-count="49">49</span><small>%</small></p>
+  <div class="c04-say"><p class="lead">학년이 오를수록<br>공고를 덜 엽니다</p></div>
+  <svg class="chart c04-chart" id="chart-vr" data-enter="500" viewBox="0 0 640 330" width="640" height="330" role="img" aria-label="학년별 공고 열람률: 1학년 67%, 2학년 70%, 3학년 62%, 4학년 이상 49%"></svg>
+  <p class="c04-note body">막대 아래 선 = 95% 신뢰구간 · 2학년과 4학년 이상은 겹치지 않아요</p>
+  <p class="src">학년을 적은 방문 582회 · 2026-11-01 ~ 11-27</p>
+  <aside class="notes"><p>[0:40–0:53]</p><p>제일 먼저 눈에 띈 게 이거예요. 학년이 올라갈수록 공고를 덜 열어요. 2학년은 70%가 공고를 여는데, 4학년은 49%. 절반은 그냥 나가는 거예요.</p></aside>
+</section>
+
+<!-- 05 · 인사이트 -->
+<section class="slide c05" data-theme="ultra" data-title="인사이트" data-steps="3" data-rb="3">
+  <div class="hd"><span>04 — 인사이트</span><span>카이제곱 p &lt; 0.001</span></div>
+  <p class="c05-g" id="c05g">1학년</p>
+  <p class="c05-w c05-w1" id="c05w1">장학</p>
+  <p class="c05-w c05-w2" id="c05w2">취업</p>
+  <p class="c05-pc c05-pc1 num" id="c05p1">25<small>%</small></p>
+  <p class="c05-pc c05-pc2 num" id="c05p2">16<small>%</small></p>
+  <p class="c05-lab c05-lab1">연 공고 중 장학 비중 · 글자 굵기 = 비중</p>
+  <p class="c05-lab c05-lab2">연 공고 중 취업 비중</p>
+  <ol class="c05-tbl" id="c05t">
+    <li>1학년 · 115건<br>장학 25% · 취업 16%</li><li>2학년 · 266건<br>장학 35% · 취업 16%</li><li>3학년 · 257건<br>장학 15% · 취업 31%</li><li>4학년+ · 199건<br>장학 11% · 취업 32%</li>
+  </ol>
+  <aside class="notes"><p>[0:53–1:13] · → 3번</p><p>왜 그런지, 학년별로 뭘 여는지 봤어요. 글씨가 굵을수록 많이 연 분야예요. (→) 2학년은 장학금이 제일 굵죠. (→) 3학년부터 취업이 굵어지고, (→) 4학년은 아예 반대예요. 장학 11%, 취업 32%. 근데 첫 화면은 모두한테 똑같았어요.</p></aside>
+</section>
+
+<!-- 06 · 예측모델 -->
+<section class="slide c06" data-theme="bone" data-title="예측모델" data-rb="4">
+  <div class="hd"><span>05 — 예측모델</span><span>학년 → 열 분야 2개 · 5겹 교차검증</span></div>
+  <p class="c06-k mono">4학년 이상 · 처음 보는 사용자에게 맞힌 비율</p>
+  <p class="c06-big num"><span data-count="15" data-pre="+">+15</span><small>%p</small></p>
+  <div class="c06-say"><p class="lead">학년만 알아도, 4학년이 열 공고는 맞힐 수 있다</p><p>학년별로 많이 연 분야 2개를 첫 화면 위에 놓는 단순한 모델. 4학년 적중 42% → 57%. 1~3학년은 ±3%p라 지금 순서로 충분합니다.</p></div>
+  <svg class="chart c06-chart" id="chart-cov" data-enter="700" viewBox="0 0 1440 230" width="1440" height="230" role="img" aria-label="학년별 위 두 칸 적중률 공통 순서 대비 학년 순서: 1학년 40.9→41.7, 2학년 51.1→51.9, 3학년 46.3→43.2, 4학년 이상 42.2→57.3"></svg>
+  <aside class="notes"><p>[1:13–1:31]</p><p>그래서 간단한 예측모델을 만들었어요. 학년만 보고, 그 사람이 열 분야 두 개를 맞히는 거예요. 한 번도 안 본 사람으로 채점해 보니까 다른 학년은 별 차이가 없는데, 4학년만 42%에서 57%로 확 올라가요.</p></aside>
+</section>
+
+<!-- 07 · A/B 설계 -->
+<section class="slide c07" data-theme="ultra" data-title="A/B 설계" data-steps="1" data-rb="5">
+  <div class="mq c07-band" data-bleed aria-hidden="true"><div class="mq-t">same notices — different order — A / B — 4th year first — same notices — different order — A / B — 4th year first —&nbsp;</div></div>
+  <h2 class="c07-h"><span class="kt" data-enter="300">공고는 그대로,|순서만 바꿨다</span></h2>
+  <ol class="c07-list">
+    <li class="rise" data-enter="900"><b>가설</b>4학년은 취업·교육이 먼저 보이면 더 누른다</li>
+    <li class="rise" data-enter="1100"><b>변경</b>아이콘 순서 · 첫 줄 제목 · 카드 순서만</li>
+    <li class="rise" data-enter="1300"><b>배치</b>30명 · 절반은 A/B 위치를 바꿔 보냄</li>
+    <li class="rise" data-enter="1500"><b>지표</b>어느 첫 화면을 쓸지 · 응답자 학년별로</li>
+  </ol>
+  <span class="c07-ab a">A</span><span class="c07-ab b rise" data-step="1">B</span>
+  <figure class="phone c07-pa rise" data-enter="500"><img src="assets/ab-A.png" alt="A안 — 지금 효온 홈 실제 화면"></figure>
+  <figure class="phone c07-pb slide-in" data-step="1"><img src="assets/ab-B.png" alt="B안 — 같은 실제 화면에서 순서만 4학년 맞춤으로 바꾼 시안"></figure>
+  <i class="c07-hl h1" data-step="1"><b>취업 먼저</b></i><i class="c07-hl h2" data-step="1"><b>4학년용 제목</b></i>
+  <p class="c07-la">A · 지금 홈</p>
+  <p class="c07-lb rise" data-step="1">B · 4학년 맞춤</p>
+  <aside class="notes"><p>[1:31–1:48] · → 1번</p><p>이걸 실제 화면으로 만들었어요. A는 지금 홈이고, (→) B는 공고는 똑같고 순서만 4학년용으로 바꾼 거예요. 한쪽 위치 때문에 답이 쏠리지 않게, 절반한테는 화면 위치를 바꿔서 보냈어요.</p></aside>
+</section>
+
+<!-- 08 · 실험 결과 -->
+<section class="slide c08" data-theme="bone" data-title="실험" data-rb="6">
+  <div class="hd"><span>06 — 실험</span><span id="c08n">N = 30</span></div>
+  <h2 class="c08-h"><span class="kt" data-enter="150">30명에게|실제로 돌렸다</span></h2>
+  <div id="c08res"></div>
+  <aside class="notes"><p>[1:48–2:13]</p><p>30명한테 실제로 돌려 봤어요. 4학년이라고 생각하고 고르라고 했더니 63%가 B를 골랐어요. 근데 진짜 재밌는 건 오른쪽이에요. 실제 4학년 이상은 11명 중에 10명이 B였어요. 로그에서 본 거랑 똑같은 방향이죠. 물론 30명이라 이걸로 끝은 아니에요.</p></aside>
+</section>
+
+<!-- 09 · 제안 -->
+<section class="slide cn" data-theme="ultra" data-title="제안" data-rb="7">
+  <div class="hd"><span>07 — 제안</span><span>지금 → 모으기 → 예측</span></div>
+  <h2 class="cn-h"><span class="kt" data-enter="150">NOW → NEXT.</span></h2>
+  <p class="cn-sub rise" data-enter="900">지금 데이터로 말할 수 있는 건 4학년까지. 더 모으면 모든 학년으로.</p>
+  <ol class="cn-cols">
+    <li class="rise" data-enter="1200"><span class="mono"><span>01 · 지금</span><span>제안</span></span><h3>4학년 첫 화면 바꾸기</h3><p>취업·교육 먼저 · 마감 임박 표시는 유지<br>4학년 방문자만 반반 나눠 실제 클릭 비교<br>목표: 열람률 <b>49%</b> → 올리기</p></li>
+    <li class="rise plan" data-enter="1450"><span class="mono"><span>02 · 다음</span><span>계획</span></span><h3>학년 정보 더 모으기</h3><p>지금 학년 적은 사람 <b>30%</b><br>첫 방문에 학년 묻기 · 노출 위치 기록<br>1~3학년 맞춤도 다시 확인</p></li>
+    <li class="rise plan" data-enter="1700"><span class="mono"><span>03 · 나중</span><span>계획</span></span><h3>예측모델 키우기</h3><p>학년 + 학과 + 최근 연 공고<br>→ 다음에 열 분야 예측 → 첫 화면 순서<br>기준선: 지금 모델 4학년 <b>57%</b></p></li>
+  </ol>
+  <aside class="notes"><p>[2:13–2:36]</p><p>그래서 제안은 이거예요. 먼저 4학년 첫 화면만 바꾸고, 4학년 방문자를 반으로 나눠서 실제로 더 누르는지 볼 거예요. 지금은 학년 적은 사람이 30%라 4학년 얘기밖에 못 하는데, 학년 정보를 더 모으면 다른 학년도 맞출 수 있고, 나중엔 학과나 최근에 본 공고까지 넣어서 모델을 키울 수 있어요.</p></aside>
+</section>
+
+<!-- 10 · 클로징 -->
+<section class="slide c09" data-theme="bone" data-title="설득" data-steps="1" data-flip="ultra" data-flip-at="1">
+  <div class="inv-src">
+    <h2 class="c09-h"><span class="kt" data-kin="drop" data-enter="200">ONE SCREEN|IS NOT ENOUGH.</span></h2>
+    <p class="c09-cta rise" data-enter="1300">4학년이라면, 바뀐 첫 화면에서 다시 만나요.</p>
+    <ul class="c09-info rise" data-enter="1600">
+      <li><span class="mono">로그</span>4학년 열람률 49% · 예측모델 +15%p</li>
+      <li><span class="mono">실험</span>4학년 이상 11명 중 10명이 맞춤 화면</li>
+      <li><span class="mono">제안</span>4학년 첫 화면부터 · 실제 클릭으로 확인</li>
+    </ul>
+    <div class="mq c09-tick" data-bleed aria-hidden="true"><div class="mq-t">직접 만들고 — 직접 모으고 — 학년마다 다른 공고 — 4학년 49% — 예측 +15%p — 실험 10/11 — HYO:ON —&nbsp;</div></div>
+    <p class="c09-fine">효온 hyon.kr · 실측 로그 2026-11 · 설문형 A/B 30명</p>
+  </div>
+  <div class="inv-layer up t-ultra" data-step="1" data-build="custom" data-invert aria-hidden="true"></div>
+  <aside class="notes"><p>[2:36–2:50] · → 1번 (색 반전)</p><p>모두한테 똑같은 화면은 만들기는 편한데, 4학년한테는 손해였어요. 4학년이신 분들, 바뀐 첫 화면 나오면 꼭 한번 들어와 보세요. (→) 감사합니다.</p></aside>
+</section>
+
+<!-- 10 · 부록 -->
+<section class="slide c10" data-theme="bone" data-title="부록 · 기준과 한계">
+  <div class="hd"><span>부록 — Appendix</span><span>숫자의 기준과 한계</span></div>
+  <h2 class="h2" style="font-size:48px">숫자의 기준과 한계</h2>
+  <dl class="c10-dl">
+    <div><dt>정제<span>→ 03</span></dt><dd>체류(end) 중복은 세션별 최대값 1건만. 11/15~25 기록 결손 구간은 라벨로 분리. 학년 미입력은 대체 없이 제외.</dd></div>
+    <div><dt>분야 분류<span>→ 05 · 06</span></dt><dd>공고 제목 키워드 규칙. 취업(현장실습·채용·기업·견학…) · 장학(장학·근로·지원금…) · 공모전 · 교육 · 나머지 대외활동.</dd></div>
+    <div><dt>검정<span>→ 04 · 05</span></dt><dd>열람률 95% 신뢰구간(정규근사). 학년×분야 카이제곱 χ²=86.2, df=12, p=2.6×10⁻¹³, 크래머 V=0.185.</dd></div>
+    <div><dt>교차검증<span>→ 06</span></dt><dd>313명을 5묶음으로 나눠 4묶음으로 학년별 상위 2분야를 정하고 남은 1묶음으로 채점. 기준: 전체 상위 2분야(취업·장학).</dd></div>
+    <div><dt>설문<span>→ 08</span></dt><dd>두 화면 비교 · A형/B형으로 화면 위치를 바꿔 절반씩 배포. 선호 응답이므로 실제 클릭 행동과 다를 수 있음.</dd></div>
+    <div><dt>한계<span>전 장</span></dt><dd>노출 기록이 없어 "덜 보여서 덜 연 것"과 구분 못 함 · 학년 입력자 313명(30%)만 분석 · 11월 한 달 · B 시안 제목이 의도를 드러낼 수 있음.</dd></div>
+  </dl>
+  <aside class="notes"><p>질문이 숫자나 방법에 관한 것이면 이 장을 엽니다. 11 Enter로 바로 옵니다. 가장 예상되는 질문은 노출 편향이에요 — 노출 기록이 없어 구분할 수 없다고 솔직히 답합니다.</p></aside>
+</section>
+
+</div>
+
+<script id="deck-engine">
+/*! deck_engine.js v1.0 · design-diversity 'HTML 발표' 공통 엔진 · 2026-11-28
+ * 팩은 이 파일을 <script id="deck-engine">에, deck_base.css를 <style id="deck-base">에 그대로 인라인한다.
+ * (python3 check_deck.py <slug> --sync 가 넣어 준다.) 수정 금지. 확장은 팩 스크립트에서 이벤트·API로 한다.
+ *
+ * 마크업  <div class="deck"><section class="slide" data-title="시장 규모" [data-theme="dark"] [data-steps="n"] [data-num="off"]>
+ *           … <aside class="notes">발표자 노트</aside></section> …</div>
+ * 캔버스  논리 1600×900px. 뷰포트에 맞춰 scale하고 남는 쪽은 --deck-letterbox로 채운다.
+ * 빌드    [data-step="1..n"]: 현재 단계 ≥ n이면 .on. 슬라이드에는 data-at="현재 단계".
+ *         기본 연출은 페이드(특이성 0). data-build="custom"이면 .on만 붙고 연출은 팩 CSS 몫. JS 전용 단계 수는 slide[data-steps].
+ * 조작    → Space PageDown ↓ 클릭 스와이프: 다음 빌드, 끝나면 다음 장 / ← PageUp ↑: 이전(앞 장은 빌드 완료 상태로)
+ *         Home End · 숫자+Enter 그 장 · F 전체화면 · S 발표자 보기(노트·다음 장·경과 시간·'새 창으로')
+ *         G 전체 장 그리드(화살표·Enter·클릭) · B 또는 . 화면 가림 · Esc 닫기
+ *         글쇠는 e.code 기준이라 한글 입력 상태에서도 동작한다.
+ *         input·select·textarea·contenteditable·[data-keys="own"]에 포커스가 있으면 키·스와이프를 가로채지 않는다.
+ *         a·button·label·input·[data-no-advance] 클릭은 넘기지 않는다.
+ * 주소    #/7(1부터) 동기화, 딥링크로 열 수 있다.
+ * 모드    ?export: 전 장을 최종 빌드로 세로 적층, 전환·애니메이션 없음(렌더·PDF용). 인쇄(@page 1600×900)도 같은 상태로 바꾼다.
+ *         prefers-reduced-motion: 전환 없음, 장에 들어가면 빌드가 끝난 상태.
+ * 이벤트  슬라이드 요소에서 발생하고 버블링된다. e.detail =
+ *         slidechange {index, from, prev, slide, step, steps, total, dir, instant}
+ *         stepchange  {index, from(직전 단계, -1=장 진입), slide, step, steps, total, dir, instant}
+ *         instant=true면 애니메이션·타이머 없이 그 단계의 최종 상태를 그린다(export·인쇄·그리드·뒤로 가기·reduced-motion).
+ *         핸들러는 (slide, step)만으로 상태를 다시 그릴 수 있어야 한다(멱등). 엔진 시작은 DOMContentLoaded라
+ *         팩 스크립트가 엔진 뒤에 있어도 첫 이벤트를 받는다.
+ * API     Deck.go(i[,step]) next() prev() · index step total steps(i) slides exporting reduced
+ *         Deck.on(type, fn(detail, e)) · grid([bool]) presenter([bool]) fullscreen()
+ * CSS 훅  .slide.is-active|is-past|is-future · .deck[data-theme=현재 장 data-theme] · .deck.is-grid
+ *         html.deck-export · html.deck-presenting · html[data-deck-ready]
+ */
+(() => {
+'use strict';
+const D = document, H = D.documentElement, W = window;
+const EXP = new URLSearchParams(location.search).has('export');
+const RMQ = W.matchMedia('(prefers-reduced-motion: reduce)'), RM = () => RMQ.matches;
+const OWN = 'input,textarea,select,[contenteditable]:not([contenteditable="false"]),[data-keys="own"]';
+const pad = n => String(n).padStart(2, '0');
+const mk = (tag, cls, html) => { const e = D.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const fire = (type, sl, d) => sl.dispatchEvent(new CustomEvent(type, { bubbles: true, detail: d }));
+const PANEL = '<header><b class="dp-pos"></b><button type="button" class="dp-time" title="눌러서 0부터 다시">00:00</button></header>' +
+  '<p class="dp-step"></p><div class="dp-notes"></div><p class="dp-next"></p>' +
+  '<footer><button type="button" class="dp-pop">새 창으로</button><button type="button" class="dp-close">닫기 · S</button></footer>';
+let deck, slides = [], STEPS = [], N = 0, cur = -1, step = 0;
+let isGrid = false, gsel = 0, gcols = 5, pres = false, pw = null, t0 = 0, timer = 0;
+let buf = '', bufT = 0, swiped = 0, tx = 0, ty = 0, panel, live, gotoEl, bar, gl;
+
+const stepsOf = sl => Math.max(+sl.dataset.steps || 0, ...[...sl.querySelectorAll('[data-step]')].map(e => +e.dataset.step || 0));
+function paint(i, s) {
+  const sl = slides[i]; sl.dataset.at = s;
+  sl.querySelectorAll('[data-step]').forEach(e => e.classList.toggle('on', +e.dataset.step <= s));
+}
+function finalize(i) {
+  const sl = slides[i], d = { index: i, slide: sl, step: STEPS[i], steps: STEPS[i], total: N, dir: 0, instant: true };
+  paint(i, STEPS[i]);
+  fire('slidechange', sl, Object.assign({ from: -1, prev: null }, d));
+  fire('stepchange', sl, Object.assign({}, d, { from: -1 }));
+}
+function go(i, s = 0, o = {}) {
+  if (!N || EXP) return;
+  i = Math.max(0, Math.min(N - 1, i | 0));
+  const max = STEPS[i], inst = !!o.instant || EXP || RM();
+  s = RM() ? max : Math.max(0, Math.min(max, s | 0));
+  const base = { index: i, slide: slides[i], step: s, steps: max, total: N, instant: inst };
+  if (i !== cur) {
+    const from = cur, dir = o.dir != null ? o.dir : Math.sign(i - from);
+    slides.forEach((sl, k) => {
+      const a = k === i;
+      sl.classList.toggle('is-active', a); sl.classList.toggle('is-past', k < i); sl.classList.toggle('is-future', k > i);
+      sl.inert = !a && !isGrid; sl.setAttribute('aria-hidden', String(!a));
+    });
+    cur = i; step = s; paint(i, s);
+    deck.dataset.theme = slides[i].dataset.theme || '';
+    fire('slidechange', slides[i], Object.assign({ from, prev: slides[from] || null, dir }, base));
+    fire('stepchange', slides[i], Object.assign({ from: -1, dir }, base));
+    live.textContent = `${i + 1} / ${N} · ${slides[i].dataset.title || ''}`;
+    if (location.hash !== '#/' + (i + 1)) history.replaceState(null, '', '#/' + (i + 1));
+  } else if (s !== step) {
+    const from = step; step = s; paint(i, s);
+    fire('stepchange', slides[i], Object.assign({ from, dir: Math.sign(s - from) }, base));
+  }
+  if (bar) bar.style.width = ((cur + 1) / N * 100) + '%';
+  fillPanel();
+}
+function next() { if (step < STEPS[cur] && !RM()) go(cur, step + 1); else if (cur < N - 1) go(cur + 1, 0, { dir: 1 }); }
+function prev() { if (step > 0 && !RM()) go(cur, step - 1); else if (cur > 0) go(cur - 1, STEPS[cur - 1], { dir: -1, instant: true }); }
+const hashIdx = () => { const m = /^#\/(\d+)/.exec(location.hash); return m ? Math.max(0, Math.min(N - 1, m[1] - 1)) : null; };
+
+function fit() {
+  if (EXP || !deck) return;
+  const aw = innerWidth - (pres ? panel.offsetWidth : 0);
+  deck.style.setProperty('--deck-scale', Math.min(aw / 1600, innerHeight / 900));
+  deck.style.setProperty('--deck-cx', aw / 2 + 'px');
+}
+
+/* G — 슬라이드 자체를 축소 배치한다(복제 없음). 다른 장은 최종 빌드 상태로 보인다. */
+function grid(v = !isGrid) {
+  if (EXP || v === isGrid) return;
+  isGrid = v; deck.classList.toggle('is-grid', v);
+  if (v) {
+    slides.forEach((sl, i) => { sl.inert = false; if (i !== cur) finalize(i); });
+    gsel = cur; layout();
+  } else {
+    slides.forEach((sl, i) => { sl.style.transform = ''; sl.inert = i !== cur; sl.classList.remove('is-sel'); });
+    gl.textContent = '';
+  }
+}
+function layout() {
+  gcols = N <= 12 ? 4 : N <= 20 ? 5 : 6;
+  const gap = 20, lab = 30, mx = 60, tw = (1600 - mx * 2 - gap * (gcols - 1)) / gcols, sc = tw / 1600, th = 900 * sc;
+  const rows = Math.ceil(N / gcols), top = Math.max(20, (900 - rows * (th + lab) - (rows - 1) * gap / 2) / 2);
+  deck.style.setProperty('--deck-gsc', sc); gl.textContent = '';
+  slides.forEach((sl, i) => {
+    const x = mx + (i % gcols) * (tw + gap), y = top + Math.floor(i / gcols) * (th + lab + gap / 2);
+    sl.style.transform = `translate(${x}px,${y}px) scale(${sc})`;
+    const l = gl.appendChild(mk('span', '', `${pad(i + 1)}  ${sl.dataset.title || ''}`));
+    l.style.cssText = `left:${x}px;top:${y + th + 7}px;width:${tw}px`;
+  });
+  select(gsel);
+}
+const select = i => { gsel = Math.max(0, Math.min(N - 1, i)); slides.forEach((sl, k) => sl.classList.toggle('is-sel', k === gsel)); };
+function pick(i) { grid(false); if (i !== cur) go(i, 0); }
+
+/* S — 발표자 보기: 화면 오른쪽 패널, '새 창으로'를 누르면 별도 창(듀얼 모니터용) */
+const panels = () => [pres && panel, pw && !pw.closed && pw.document.querySelector('.deck-panel')].filter(Boolean);
+function fillPanel() {
+  const ps = panels(); if (!ps.length) return;
+  const sl = slides[cur], nx = slides[cur + 1], n = sl.querySelector('.notes');
+  ps.forEach(p => {
+    p.querySelector('.dp-pos').textContent = `${pad(cur + 1)} / ${pad(N)} · ${sl.dataset.title || ''}`;
+    p.querySelector('.dp-step').textContent = STEPS[cur] ? `빌드 ${step} / ${STEPS[cur]}` : '빌드 없음';
+    p.querySelector('.dp-notes').innerHTML = n ? n.innerHTML : '<p>노트 없음</p>';
+    p.querySelector('.dp-next').textContent = nx ? `다음 → ${pad(cur + 2)} · ${nx.dataset.title || ''}` : '마지막 장';
+  });
+  clock();
+}
+function clock() {
+  const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
+  panels().forEach(p => { p.querySelector('.dp-time').textContent = `${pad(s / 60 | 0)}:${pad(s % 60)}`; });
+}
+function startClock() { if (!t0) t0 = Date.now(); clearInterval(timer); timer = setInterval(clock, 1000); }
+function presenter(v = !pres) {
+  if (EXP) return;
+  pres = v; panel.hidden = !v; H.classList.toggle('deck-presenting', v);
+  if (v) startClock(); else if (!pw || pw.closed) clearInterval(timer);
+  fit(); fillPanel();
+}
+function wire(p, win) {
+  p.querySelector('.dp-time').onclick = () => { t0 = Date.now(); clock(); };
+  p.querySelector('.dp-pop').onclick = popout;
+  p.querySelector('.dp-close').onclick = () => (win === W ? presenter(false) : win.close());
+}
+function popout() {
+  try {
+    const w = W.open('', 'deck-presenter', 'width=960,height=680');
+    if (!w) return;
+    const css = (D.getElementById('deck-base') || {}).textContent || '';
+    w.document.open();
+    w.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>발표자 보기 · ${D.title}</title><style>${css}</style></head><body class="deck-pw"><aside class="deck-panel" aria-label="발표자 보기">${PANEL}</aside></body></html>`);
+    w.document.close();
+    pw = w; wire(w.document.querySelector('.deck-panel'), w);
+    w.addEventListener('keydown', onKey);
+    w.addEventListener('pagehide', () => { if (pw === w) pw = null; });
+    presenter(false); startClock(); fillPanel();
+  } catch (e) { pw = null; }
+}
+function fullscreen() {
+  if (D.fullscreenElement || D.webkitFullscreenElement) (D.exitFullscreen || D.webkitExitFullscreen).call(D);
+  else { const f = H.requestFullscreen || H.webkitRequestFullscreen, r = f && f.call(H); if (r && r.catch) r.catch(() => {}); }
+}
+function setBuf(v) {
+  buf = v.slice(-3); gotoEl.textContent = buf ? '→ ' + buf : ''; gotoEl.classList.toggle('on', !!buf);
+  clearTimeout(bufT); if (buf) bufT = setTimeout(() => setBuf(''), 2500);
+}
+
+function onKey(e) {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const t = e.target && e.target.closest ? e.target : null, c = e.code, k = e.key;
+  if (t && t.closest(OWN)) return;
+  if (t && t.closest('button,a[href],summary') && (k === 'Enter' || c === 'Space')) return;
+  if (isGrid) {
+    const mv = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: gcols, ArrowUp: -gcols }[c];
+    if (mv) select(gsel + mv);
+    else if (k === 'Enter' || c === 'Space') pick(gsel);
+    else if (c === 'Escape' || c === 'KeyG') grid(false);
+    else return;
+    return e.preventDefault();
+  }
+  const dg = /^(?:Digit|Numpad)(\d)$/.exec(c);
+  if (dg) { setBuf(buf + dg[1]); return e.preventDefault(); }
+  if (k === 'Enter' && buf) { go(+buf - 1, 0); setBuf(''); return e.preventDefault(); }
+  if (k === 'Backspace' && buf) { setBuf(buf.slice(0, -1)); return e.preventDefault(); }
+  switch (c) {
+    case 'ArrowRight': case 'ArrowDown': case 'PageDown': case 'Space': next(); break;
+    case 'ArrowLeft': case 'ArrowUp': case 'PageUp': prev(); break;
+    case 'Home': go(0); break;
+    case 'End': go(N - 1); break;
+    case 'KeyF': fullscreen(); break;
+    case 'KeyS': if (pw && !pw.closed) { pw.close(); pw = null; } else presenter(); break;
+    case 'KeyG': grid(); break;
+    case 'KeyB': case 'Period': H.classList.toggle('deck-black'); break;
+    case 'Escape': if (buf) setBuf(''); else if (H.classList.contains('deck-black')) H.classList.remove('deck-black'); else if (pres) presenter(false); else return; break;
+    default: return;
+  }
+  e.preventDefault();
+}
+
+function init() {
+  deck = D.querySelector('.deck'); if (!deck) return;
+  slides = [...deck.children].filter(e => e.classList.contains('slide')); N = slides.length; STEPS = slides.map(stepsOf);
+  deck.setAttribute('role', 'region'); deck.setAttribute('aria-roledescription', '프레젠테이션'); deck.setAttribute('aria-label', D.title);
+  slides.forEach((sl, i) => {
+    sl.setAttribute('role', 'group'); sl.setAttribute('aria-roledescription', '슬라이드');
+    sl.setAttribute('aria-label', `${i + 1} / ${N} · ${sl.dataset.title || ''}`);
+    if (sl.dataset.num !== 'off') sl.appendChild(mk('span', 'deck-num', `${pad(i + 1)} / ${pad(N)}`)).setAttribute('aria-hidden', 'true');
+  });
+  live = D.body.appendChild(mk('div', 'deck-sr')); live.setAttribute('aria-live', 'polite');
+  if (EXP) { H.classList.add('deck-export'); slides.forEach((_, i) => finalize(i)); H.dataset.deckReady = '1'; return; }
+  const ui = deck.appendChild(mk('div', 'deck-ui', '<div class="deck-progress"><i></i></div><div class="deck-goto" aria-hidden="true"></div>'));
+  bar = ui.querySelector('i'); gotoEl = ui.querySelector('.deck-goto');
+  gl = deck.appendChild(mk('div', 'deck-gl')); gl.setAttribute('aria-hidden', 'true');
+  panel = D.body.appendChild(mk('aside', 'deck-panel', PANEL)); panel.hidden = true; panel.setAttribute('aria-label', '발표자 보기'); wire(panel, W);
+  W.addEventListener('resize', fit); D.addEventListener('fullscreenchange', fit);
+  D.addEventListener('keydown', onKey);
+  D.addEventListener('click', e => {
+    const t = e.target; if (!t.closest || Date.now() - swiped < 500) return;
+    if (isGrid) { const sl = t.closest('.slide'); if (sl) pick(slides.indexOf(sl)); return; }
+    if (t.closest('.deck-panel,a,button,input,select,textarea,label,summary,[data-no-advance],[data-keys="own"]')) return;
+    if (String(W.getSelection ? W.getSelection() : '')) return;
+    next();
+  });
+  D.addEventListener('touchstart', e => { const p = e.changedTouches[0]; tx = p.clientX; ty = p.clientY; }, { passive: true });
+  D.addEventListener('touchend', e => {
+    if (isGrid || (e.target.closest && e.target.closest(OWN + ',.deck-panel'))) return;
+    const p = e.changedTouches[0], dx = p.clientX - tx, dy = p.clientY - ty;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) { swiped = Date.now(); dx < 0 ? next() : prev(); }
+  }, { passive: true });
+  W.addEventListener('hashchange', () => { const h = hashIdx(); if (h != null && h !== cur) go(h, 0); });
+  W.addEventListener('beforeprint', () => { if (isGrid) grid(false); H.classList.add('deck-export'); slides.forEach((_, i) => finalize(i)); });
+  W.addEventListener('afterprint', () => { H.classList.remove('deck-export'); const i = cur, s = step; cur = -1; go(i, s, { instant: true, dir: 0 }); });
+  fit();
+  const h = hashIdx(); go(h == null ? 0 : h, 0, { dir: 0 });
+  H.dataset.deckReady = '1';
+}
+
+W.Deck = {
+  go: (i, s) => go(i, s || 0), next, prev,
+  get index() { return cur; }, get step() { return step; }, get total() { return N; },
+  steps: i => STEPS[i == null ? cur : i] || 0, get slides() { return slides; },
+  exporting: EXP, get reduced() { return RM(); },
+  on: (type, fn) => D.addEventListener(type, e => fn(e.detail, e)),
+  grid: v => grid(v), presenter: v => presenter(v), fullscreen
+};
+if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
+})();
+</script>
+<script>
+/* ── 데이터: 숫자는 여기 한 곳에서 고친다 (출처: scripts/grade_analysis.py → data/processed/grade_results.json) ── */
+const DATA = {
+  vr: [['1학년', 67.0, 57.2, 76.9], ['2학년', 70.1, 62.9, 77.2], ['3학년', 61.8, 54.5, 69.1], ['4학년+', 49.1, 41.5, 56.7]],   // 세션 열람률 %, 95% CI · 04장
+  grade: [['1학년', 25.2, 15.7], ['2학년', 35.3, 15.8], ['3학년', 15.2, 31.1], ['4학년+', 10.6, 31.7]],                       // [학년, 장학 %, 취업 %] · 05장
+  cov: [['1학년', 40.9, 41.7], ['2학년', 51.1, 51.9], ['3학년', 46.3, 43.2], ['4학년+', 42.2, 57.3]]                          // 위 두 칸 적중률 % [공통, 학년별] · 06장
+};
+/* ── 설문 결과 (2026-12-17 수집 · 원본 survey/responses.tsv) ──
+   choice는 화면 번호를 실제 안으로 바꾼 값: A형 폼은 화면1=A, B형 폼은 화면1=B
+   groups: [이름, 응답 수, B 선택 수, 강조] · tapA/tapB: "바로 눌러 보고 싶은 공고가 있다" 수 */
+const SURVEY = { n: 30, pickB: 19, pickA: 7, same: 4, formA: [9, 15], formB: [10, 15], p: 0.029,
+  groups: [['1·2학년', 12, 6], ['3학년', 7, 3], ['4학년 이상', 11, 10, true]], tapA: 15, tapB: 24 };
+
+/* ── 키네틱 모듈 (팩 템플릿 그대로) ── */
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ko', { granularity: 'grapheme' }) : null;
+const graphemes = s => SEG ? Array.from(SEG.segment(s), x => x.segment) : Array.from(s);
+const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+function splitInto(host, text) {
+  const vis = el('span', 'kt-v'); vis.setAttribute('aria-hidden', 'true');
+  let i = 0;
+  text.split('|').forEach((line, li) => {
+    if (li) vis.appendChild(el('br'));
+    line.split(' ').forEach((word, wi) => {
+      if (wi) vis.appendChild(document.createTextNode(' '));
+      const w = vis.appendChild(el('span', 'w'));
+      graphemes(word).forEach(ch => { const c = w.appendChild(el('span', 'c')); c.textContent = ch; c.style.setProperty('--i', i++); });
+    });
+  });
+  host.appendChild(vis);
+  return i;
+}
+function splitText(host) {
+  const text = (host.dataset.split || host.textContent).trim();
+  host.textContent = '';
+  const sr = host.appendChild(el('span', 'k-sr')); sr.textContent = text.replace(/\|/g, ' ');
+  splitInto(host, text);
+}
+function later(sl, ms, fn) { (sl._kt = sl._kt || []).push(setTimeout(fn, ms)); }
+function clearT(sl) { (sl._kt || []).forEach(clearTimeout); sl._kt = []; }
+function snap(sl, fn) { sl.classList.add('k-snap'); fn(); void sl.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => sl.classList.remove('k-snap'))); }
+function finish(sl) { sl.querySelectorAll('[data-enter]').forEach(e => e.classList.add('go')); }
+Deck.on('slidechange', d => {
+  if (d.prev && d.prev !== d.slide) { clearT(d.prev); finish(d.prev); }
+  const sl = d.slide; clearT(sl);
+  if (d.instant) { snap(sl, () => finish(sl)); return; }
+  snap(sl, () => sl.querySelectorAll('[data-enter]').forEach(e => e.classList.remove('go')));
+  sl.querySelectorAll('[data-enter]').forEach(e => later(sl, +e.dataset.enter || 0, () => e.classList.add('go')));
+});
+
+/* ── 05장: 학년이 바뀌면 '장학'·'취업' 글자 굵기가 비중만큼 바뀐다 ── */
+const wOf = p => Math.round(Math.max(110, Math.min(900, 110 + (p - 10) / (36 - 10) * 790)));
+function countTo(node, a, b, ms) {
+  const t0 = performance.now(), ease = t => 1 - Math.pow(1 - t, 3);
+  const tick = now => { const t = Math.min(1, (now - t0) / ms); node.firstChild.nodeValue = Math.round(a + (b - a) * ease(t)); if (t < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function paint05(step, instant) {
+  const [g, s, j] = DATA.grade[step], $ = id => document.getElementById(id);
+  $('c05g').textContent = g;
+  $('c05w1').style.fontWeight = wOf(s); $('c05w2').style.fontWeight = wOf(j);
+  const p1 = $('c05p1'), p2 = $('c05p2');
+  if (instant) { p1.firstChild.nodeValue = Math.round(s); p2.firstChild.nodeValue = Math.round(j); }
+  else { countTo(p1, +p1.firstChild.nodeValue, Math.round(s), 1100); countTo(p2, +p2.firstChild.nodeValue, Math.round(j), 1100); }
+  [...$('c05t').children].forEach((li, k) => li.classList.toggle('cur', k === step));
+}
+Deck.on('stepchange', d => {
+  const sl = d.slide;
+  if (sl.classList.contains('c05')) paint05(d.step, d.instant || d.from === -1);
+  if (sl.dataset.flip && d.index === Deck.index && !Deck.exporting) sl.closest('.deck').dataset.theme = d.step >= +sl.dataset.flipAt ? sl.dataset.flip : sl.dataset.theme;
+});
+
+/* ── 차트 ── */
+function chartVR(svg) {   // 04장: 학년별 열람률 + 95% CI
+  const X = v => v / 80 * 470, L = 130;
+  svg.innerHTML = DATA.vr.map(([g, p, lo, hi], i) => {
+    const y = i * 80, last = i === 3;
+    return `<g><text class="gl" x="0" y="${y + 42}">${g}</text><rect class="bar g${last ? '' : ' dim'}" style="--i:${i}" x="${L}" y="${y + 12}" width="${X(p)}" height="44"/>` +
+      `<line class="ci" x1="${L + X(lo)}" x2="${L + X(hi)}" y1="${y + 64}" y2="${y + 64}"/><line class="ci" x1="${L + X(lo)}" x2="${L + X(lo)}" y1="${y + 58}" y2="${y + 70}"/><line class="ci" x1="${L + X(hi)}" x2="${L + X(hi)}" y1="${y + 58}" y2="${y + 70}"/>` +
+      `<text class="v" x="${L + X(p) + 14}" y="${y + 52}">${Math.round(p)}<tspan class="u" dx="4">%</tspan></text></g>`;
+  }).join('');
+}
+function chartCov(svg) {  // 06장: 공통 순서 vs 학년 순서
+  const cw = 1440 / 4, X = v => v / 60 * (cw - 150);
+  svg.innerHTML = DATA.cov.map(([g, a, b], i) => {
+    const x = i * cw, d = b - a, hl = i === 3;
+    return `<g><text class="gl" x="${x}" y="24">${g}</text>` +
+      `<rect class="track" x="${x}" y="44" width="${X(a)}" height="34"/><text class="v" x="${x + X(a) + 10}" y="72" style="opacity:.6">${a}</text>` +
+      `<rect class="bar g" style="--i:${i}" x="${x}" y="90" width="${X(b)}" height="34"/><text class="v" x="${x + X(b) + 10}" y="118">${b}</text>` +
+      `<text class="d" x="${x}" y="186"${hl ? '' : ' style="opacity:.45"'}>${d > 0 ? '+' : ''}${d.toFixed(1)}<tspan class="u" dx="4">%p</tspan></text></g>`;
+  }).join('') + `<text class="lab" x="0" y="226">빈 막대 = 모두 같은 순서(취업·장학) · 채운 막대 = 학년별 순서</text>`;
+}
+
+/* ── 08장: 설문 결과 ── */
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function renderSurvey() {
+  const S = SURVEY, host = document.getElementById('c08res');
+  document.getElementById('c08n').textContent = S.n ? `N = ${S.n}` : 'N = 30 목표 · 수집 중';
+  if (!S.n) {
+    host.innerHTML = `<p class="c08-k mono">응답 수집 중</p><p class="c08-big num">0<small>/30</small></p>
+      <p class="c08-wait body">결과가 들어오면 이 장이 자동으로 채워집니다 (맨 아래 SURVEY 객체).</p>
+      <div class="c08-side"><h3>설문 문항 · 두 화면 비교</h3><ol class="c08-qs">
+      <li><b>Q1</b>학년 · 단과대학</li><li><b>Q2–3</b>각 화면에서 바로 눌러 보고 싶은 공고가 있나요?</li>
+      <li><b>Q4</b>4학년이라면 어느 첫 화면을 쓰겠어요? (화면 1 / 화면 2 / 차이 없음)</li><li><b>Q5</b>요즘 가장 찾는 공고 분야 (복수)</li>
+      <li><b>배포</b>A형 15명 · B형 15명 — 화면 위치를 바꿔 위치 효과 상쇄</li></ol></div>`;
+    return;
+  }
+  const row = (lab, a, b, hl) => `<div class="c08-row${hl ? ' hl' : ''}"><b>${lab}<small>${a}/${b}</small></b><i style="--w:${b ? a / b : 0}"></i><span>${pct(a, b)}%</span></div>`;
+  host.innerHTML = `<p class="c08-k mono">전체 ${S.n}명 · 4학년이라면 맞춤 화면(B)을 고른 비율</p><p class="c08-big num"><span data-count="${pct(S.pickB, S.n)}">${pct(S.pickB, S.n)}</span><small>%</small></p>
+    <p class="c08-say body">B ${S.pickB}명 · A ${S.pickA}명 · 차이 없음 ${S.same}명<br>화면 위치를 바꾼 두 판 모두 같은 방향 (${S.formA[0]}/${S.formA[1]}, ${S.formB[0]}/${S.formB[1]}) · 부호검정 p = ${S.p.toFixed(2)}</p>
+    <div class="c08-side rise" data-enter="600"><h3>응답자 학년별 · 맞춤 화면 선택</h3>${S.groups.map(g => row(g[0], g[2], g[1], g[3])).join('')}
+    <h3 style="margin-top:28px">바로 누르고 싶은 공고가 있다</h3>${row('A 지금 홈', S.tapA, S.n)}${row('B 4학년 맞춤', S.tapB, S.n, true)}</div>`;
+}
+
+
+/* ── 1218 보강 ── */
+const RB=['주제','수집','분석','인사이트','예측모델','A/B 설계','실험','제안'];
+document.querySelectorAll('.slide[data-rb]').forEach(sl=>{const k=+sl.dataset.rb;const ol=document.createElement('ol');ol.className='rb';ol.setAttribute('aria-hidden','true');
+  ol.innerHTML=RB.map((x,i)=>`<li class="${i<k?'done':''}${i===k?' cur':''}">${String(i+1).padStart(2,'0')} ${x}</li>`).join('');sl.appendChild(ol);});
+function fmt(v,el){const s=Math.round(v).toLocaleString('en-US');return (el.dataset.pre||'')+s;}
+function countUp(el,instant){const to=+el.dataset.count;const small=el.querySelector('small');const tail=small?small.outerHTML:'';
+  if(instant){el.innerHTML=fmt(to,el)+tail;return;}const t0=performance.now(),ms=1200;
+  const tick=now=>{const k=Math.min(1,(now-t0)/ms),e=1-Math.pow(1-k,4);el.innerHTML=fmt(to*e,el)+tail;if(k<1)requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+Deck.on('slidechange',d=>{d.slide.querySelectorAll('[data-count]').forEach(el=>countUp(el,d.instant||Deck.exporting));
+  d.slide.querySelectorAll('.rb li.cur').forEach(li=>{li.style.animation='none';void li.offsetWidth;li.style.animation='';});});
+
+/* ── 조립 ── */
+renderSurvey();
+document.querySelectorAll('.kt').forEach(splitText);
+document.querySelectorAll('.mq-t').forEach(t => { t.innerHTML += t.innerHTML; });
+chartVR(document.getElementById('chart-vr'));
+chartCov(document.getElementById('chart-cov'));
+paint05(0, true);
+document.querySelectorAll('[data-invert]').forEach(layer => {
+  const src = layer.parentElement.querySelector('.inv-src');
+  layer.innerHTML = src.innerHTML;
+  layer.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+});
+</script>
+
+</body>
+</html>
